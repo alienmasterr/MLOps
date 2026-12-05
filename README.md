@@ -242,3 +242,7 @@ git ls-files | grep -E "^\.env$"            # must print nothing (.env is not co
 git status                                  # clean
 git tag lab-2 && git push origin main --tags
 ```
+
+# Lab4
+
+time: make lab4-up  12.16s user 35.13s system 16% cpu 4:48.46 total
