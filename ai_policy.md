@@ -1,1 +1,1 @@
-i use ai to refactor documentation and put numbers in normal gramatically correct words
+i use ai to refactor documentation and put numbers in normal gramatically correct words, also code refactoring and tables complition in docs

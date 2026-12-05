@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: Namespace
+metadata: {name: toxicity}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: app-config, namespace: toxicity}
+data:
+  MLFLOW_TRACKING_URI: "http://mlflow:5000"
+  MLFLOW_ENABLE_PROXY_MULTIPART_DOWNLOAD: "false"
+  MODEL_NAME: "toxicity-tfidf-lr"
+  MODEL_ALIAS: "champion"
+  SERVING_MONTH: "2017-07"
+  HIDE_THRESHOLD: "0.9"
+  REVIEW_THRESHOLD: "0.5"
+  PUSHGATEWAY_URL: "http://pushgateway:9091"
+  WINDOW_MINUTES: "60"
+  WINDOW_MAX_ROWS: "300"
+  MIN_ROWS: "50"

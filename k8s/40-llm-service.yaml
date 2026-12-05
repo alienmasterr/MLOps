@@ -1,0 +1,28 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: llm-service, namespace: toxicity}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: llm-service}}
+  template:
+    metadata: {labels: {app: llm-service}}
+    spec:
+      containers:
+        - name: llm-service
+          image: toxicity-llm:__TAG__
+          imagePullPolicy: Never
+          ports: [{containerPort: 8000}]
+          envFrom:
+            - configMapRef: {name: app-config}
+            - secretRef: {name: app-secrets}
+          readinessProbe: {httpGet: {path: /health, port: 8000}, initialDelaySeconds: 30, periodSeconds: 10, failureThreshold: 3}
+          livenessProbe: {httpGet: {path: /health, port: 8000}, initialDelaySeconds: 180, periodSeconds: 30, failureThreshold: 10}
+          resources: {requests: {memory: 500Mi, cpu: 100m}, limits: {memory: 1300Mi}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: llm-service, namespace: toxicity}
+spec:
+  selector: {app: llm-service}
+  ports: [{port: 8000, targetPort: 8000}]

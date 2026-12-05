@@ -1,0 +1,28 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: ml-service, namespace: toxicity}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: ml-service}}
+  template:
+    metadata: {labels: {app: ml-service}}
+    spec:
+      containers:
+        - name: ml-service
+          image: toxicity-ml:__TAG__
+          imagePullPolicy: Never
+          ports: [{containerPort: 8000}]
+          envFrom:
+            - configMapRef: {name: app-config}
+            - secretRef: {name: app-secrets}
+          readinessProbe: {httpGet: {path: /health, port: 8000}, initialDelaySeconds: 10, periodSeconds: 10, failureThreshold: 3}
+          livenessProbe: {httpGet: {path: /health, port: 8000}, initialDelaySeconds: 120, periodSeconds: 30, failureThreshold: 10}
+          resources: {requests: {memory: 300Mi, cpu: 100m}, limits: {memory: 800Mi}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: ml-service, namespace: toxicity}
+spec:
+  selector: {app: ml-service}
+  ports: [{port: 8000, targetPort: 8000}]

@@ -1,0 +1,31 @@
+groups:
+  - name: toxicity-monitoring
+    rules:
+      - alert: InputDriftDetected
+        expr: drift_share_of_drifted_columns >= 0.3
+        for: 0m
+        labels: {severity: page}
+        annotations:
+          summary: 'Input drift: {{ $value | printf "%.2f" }} of columns drifted (threshold 0.30)'
+          description: 'Check Grafana "Toxicity: service + drift", then decide: ignore / roll back alias / retrain.'
+      - alert: DriftWindowEmpty
+        expr: drift_window_rows < 50
+        for: 30m
+        labels: {severity: warn}
+        annotations:
+          summary: 'Monitoring window has only {{ $value }} rows'
+          description: 'The services are not logging requests, or nobody calls them.'
+      - alert: DriftWindowStale
+        expr: drift_window_age_seconds > 21600
+        for: 5m
+        labels: {severity: warn}
+        annotations:
+          summary: 'Newest logged request is older than 6 hours'
+          description: 'Green CronJob does not mean fresh data: the request log has stopped growing.'
+      - alert: MlServiceDown
+        expr: up{job="ml-service"} == 0
+        for: 2m
+        labels: {severity: page}
+        annotations:
+          summary: 'ml-service is down'
+          description: 'Prometheus cannot scrape ml-service.'

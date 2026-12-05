@@ -1,0 +1,9 @@
+evidently>=0.4.30,<0.5
+pandas
+numpy
+scipy
+scikit-learn
+pyarrow
+sqlalchemy>=2
+psycopg2-binary>=2.9
+prometheus-client

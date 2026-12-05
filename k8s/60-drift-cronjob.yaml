@@ -1,0 +1,23 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata: {name: drift-job, namespace: toxicity}
+spec:
+  schedule: "*/5 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      template:
+        metadata: {labels: {app: drift-job}}
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: drift
+              image: toxicity-drift:__TAG__
+              imagePullPolicy: Never
+              envFrom:
+                - configMapRef: {name: app-config}
+                - secretRef: {name: app-secrets}
+              resources: {requests: {memory: 200Mi}, limits: {memory: 800Mi}}
