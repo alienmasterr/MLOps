@@ -2,12 +2,12 @@ groups:
   - name: toxicity-monitoring
     rules:
       - alert: InputDriftDetected
-        expr: drift_share_of_drifted_columns >= 0.3
+        expr: min(drift_feature_score{feature=~"upper_ratio|exclamation_count"}) < 0.001
         for: 0m
         labels: {severity: page}
         annotations:
-          summary: 'Input drift: {{ $value | printf "%.2f" }} of columns drifted (threshold 0.30)'
-          description: 'Check Grafana "Toxicity: service + drift", then decide: ignore / roll back alias / retrain.'
+          summary: 'Style drift: min KS p-value of upper_ratio / exclamation_count is {{ $value | printf "%.3g" }} (threshold 0.001)'
+          description: 'Check Grafana http://localhost:3000/d/toxicity-main, then decide: ignore / roll back alias / retrain.'
       - alert: DriftWindowEmpty
         expr: drift_window_rows < 50
         for: 30m

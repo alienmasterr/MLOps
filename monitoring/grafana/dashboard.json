@@ -1,5 +1,5 @@
 {
-    "title": "Toxicity: service + drift",
+    "title": "Drift: share of drifted columns (informational; the alert is per-feature)",
     "uid": "toxicity-main",
     "schemaVersion": 39,
     "version": 1,
@@ -16,8 +16,7 @@
        "gridPos": {"h": 8, "w": 8, "x": 16, "y": 0}, "datasource": {"type": "prometheus", "uid": "prometheus"},
        "targets": [{"refId": "A", "legendFormat": "{{status}}", "expr": "sum(rate(ml_requests_total{endpoint=\"/predict\",status!=\"200\"}[5m])) by (status)"}]},
       {"id": 4, "type": "timeseries", "title": "Drift: share of drifted columns (alert threshold 0.3)",
-       "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8}, "datasource": {"type": "prometheus", "uid": "prometheus"},
-       "fieldConfig": {"defaults": {"custom": {"thresholdsStyle": {"mode": "line"}},
+       "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8}, "datasource": {"type": "prometheus", "uid": "prometheus"}},
          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 0.3}]}}, "overrides": []},
        "targets": [{"refId": "A", "legendFormat": "share", "expr": "drift_share_of_drifted_columns"}]},
       {"id": 5, "type": "timeseries", "title": "Drift p-value per feature (drift if < 0.05)",
