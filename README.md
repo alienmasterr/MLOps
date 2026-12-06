@@ -262,37 +262,21 @@ MLflow у кластері http://localhost:5002 compose-MLflow далі на :5
 ![1796556553695](image/README/1796556553695.png)
 
 ### make promote-demo 
-(.venv) alina@MacBook-Air-Alina MLOps % make promote-demo
---- before
-{"status":"ok","model*name":"toxicity-tfidf-lr","model_version":"2","alias":"champion","image_commit":"9670d4cd1cea"}
-PYTHONPATH=src python -m mlops.train --register --C 0.5
-WARNING: database "warehouse" has a collation version mismatch
-DETAIL: The database was created using collation version 2.41, but the operating system provides version 2.36.
-HINT: Rebuild all objects in this database that use the default collation and run ALTER DATABASE warehouse REFRESH COLLATION VERSION, or build PostgreSQL with the right library version.
-🏃 View run rule-badwords at: http://localhost:5001/#/experiments/1/runs/9a6c03c7bddd4d9696579770565940e3
-🧪 View experiment at: http://localhost:5001/#/experiments/1
-/Users/alina/Documents/Alina/education/kse/year4/term1/mlops/MLOps/.venv/lib/python3.9/site-packages/mlflow/types/utils.py:452: UserWarning: Hint: Inferred schema contains integer column(s). Integer columns in Python cannot represent missing values. If your input data contains missing values at inference time, it will be encoded as floats and will cause a schema enforcement error. The best way to avoid this problem is to infer the model schema based on a realistic data sample (training dataset) that includes missing values. Alternatively, you can declare integer columns as doubles (float64) whenever these columns may have missing values. See `Handling Integers With Missing Values <https://www.mlflow.org/docs/latest/models.html#handling-integers-with-missing-values>`* for more details.
-warnings.warn(
-Registered model 'toxicity-tfidf-lr' already exists. Creating a new version of this model...
-2026/12/06 02:21:34 INFO mlflow.store.model_registry.abstract_store: Waiting up to 300 seconds for model version to finish creation. Model name: toxicity-tfidf-lr, version 3
-Created version '3' of model 'toxicity-tfidf-lr'.
-registered toxicity-tfidf-lr v3, alias 'champion', tags {'data_version': 'f4c992986eb0dd0c9bd81b8d7acac52c.dir', 'git_commit': '89fd66adca52e8f8f9b566c09af6567f969b9f00'}
-🏃 View run tfidf-lr at: http://localhost:5001/#/experiments/1/runs/a7f0b26d36e54c87a7512aec5843f971
-🧪 View experiment at: http://localhost:5001/#/experiments/1
+![1796556848378](image/README/1796556848378.png)
 
-|                  | PR-AUC | recall@precision>=0.50 |
-| ---------------- | ------ | ---------------------- |
-| rule (bad words) | 0.2853 | 0.1098                 |
-| TF-IDF + LogReg  | 0.6504 | 0.7053                 |
+### python scripts/replay.py --month 2017-07 --n 300 --shift none --feedback  // baseline
+sent=300 shifted_rows=0 errors=0 model_version=4 decisions={'review': 27, 'publish': 271, 'hide': 2}
+client latency: p50=10 ms  p95=14 ms
+### make drift-now ; sleep 60 ; make drift-logs  // вікно 1
+![1796557212430](image/README/1796557212430.png)
 
-run ids: rule=9a6c03c7bddd4d9696579770565940e3 model=a7f0b26d36e54c87a7512aec5843f971
-kubectl -n toxicity rollout restart deploy/ml-service
-deployment.apps/ml-service restarted
-kubectl -n toxicity rollout status deploy/ml-service
-Waiting for deployment "ml-service" rollout to finish: 0 out of 1 new replicas have been updated...
-Waiting for deployment "ml-service" rollout to finish: 0 out of 1 new replicas have been updated...
-Waiting for deployment "ml-service" rollout to finish: 0 out of 1 new replicas have been updated...
-Waiting for deployment "ml-service" rollout to finish: 0 of 1 updated replicas are available...
-deployment "ml-service" successfully rolled out
---- after
-{"status":"ok","model_name":"toxicity-tfidf-lr","model_version":"3","alias":"champion","image_commit":"9670d4cd1cea"}
+### python scripts/replay.py --month 2017-07 --n 300 --shift shout --fraction 0.4 --seed 7 --feedback
+sent=300 shifted_rows=120 errors=0 model_version=4 decisions={'publish': 258, 'hide': 11, 'review': 31}
+client latency: p50=10 ms  p95=17 ms
+### make drift-now ; sleep 60 ; make drift-logs  // вікно 2
+![1796557463683](image/README/1796557463683.png)
+
+![1796557578703](image/README/1796557578703.png)
+![1796557652306](image/README/1796557652306.png)
+
+![1796560663549](image/README/1796560663549.png)

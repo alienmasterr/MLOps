@@ -145,7 +145,7 @@ k8s-config:
 	$(KUBECTL) create configmap grafana-ds --from-file=monitoring/grafana/datasource.yaml --dry-run=client -o yaml | $(KUBECTL) apply -f -
 	$(KUBECTL) create configmap grafana-provider --from-file=monitoring/grafana/provider.yaml --dry-run=client -o yaml | $(KUBECTL) apply -f -
 	$(KUBECTL) create configmap grafana-dashboard --from-file=dashboard.json=monitoring/grafana/dashboard.json --dry-run=client -o yaml | $(KUBECTL) apply -f -
-	sed -e 's|__BOT_TOKEN__|$(TELEGRAM_BOT_TOKEN)|' -e 's|__CHAT_ID__|$(TELEGRAM_CHAT_ID)|' monitoring/alertmanager.yml.tpl > /tmp/alertmanager.yml
+	@sed -e 's|__EMAIL_TO__|$(ALERT_EMAIL_TO)|' -e 's|__SMTP_USER__|$(SMTP_USER)|g' -e 's|__SMTP_PASSWORD__|$(SMTP_APP_PASSWORD)|' monitoring/alertmanager.yml.tpl > /tmp/alertmanager.yml
 	$(KUBECTL) create secret generic alertmanager-config --from-file=alertmanager.yml=/tmp/alertmanager.yml --dry-run=client -o yaml | $(KUBECTL) apply -f -
 	rm -f /tmp/alertmanager.yml
 

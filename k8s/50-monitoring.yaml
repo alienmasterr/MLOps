@@ -33,7 +33,7 @@ spec:
       containers:
         - name: alertmanager
           image: prom/alertmanager:v0.27.0
-          args: ["--config.file=/etc/alertmanager/alertmanager.yml", "--storage.path=/alertmanager"]
+          args: ["--config.file=/etc/alertmanager/alertmanager.yml", "--storage.path=/alertmanager", "--web.external-url=http://localhost:9093"]
           ports: [{containerPort: 9093}]
           readinessProbe: {httpGet: {path: /-/ready, port: 9093}}
           volumeMounts:
@@ -63,7 +63,7 @@ spec:
       containers:
         - name: prometheus
           image: prom/prometheus:v2.53.0
-          args: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=2d"]
+          args: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=2d", "--web.external-url=http://localhost:9090"]
           ports: [{containerPort: 9090}]
           readinessProbe: {httpGet: {path: /-/ready, port: 9090}}
           volumeMounts:
