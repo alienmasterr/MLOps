@@ -6,10 +6,5 @@ route:
   repeat_interval: 4h
 receivers:
   - name: telegram
-    telegram_configs:
-      - bot_token: "__BOT_TOKEN__"
-        chat_id: __CHAT_ID__
-        send_resolved: true
-        message: "{{ .CommonAnnotations.summary }}\n{{ .CommonAnnotations.description }}"
-# Без Telegram: замість telegram_configs використай
-#   webhook_configs: [{url: "https://webhook.site/<твій-uuid>"}]
+    webhook_configs:
+      - url: "http://localhost:5001/webhook"
