@@ -32,19 +32,19 @@ Run from the repo root with the virtualenv active. Wait for **Success** in the A
 ### LLM component
 
 - **Job:** same task as Lab 2: the LLM scores the toxicity of a comment (0-1). Metric = Lab 2 metric (PR-AUC, recall at precision ≥ 0.50),
-  computed on a random sample of <<600>> validation comments (2017-04 → 2017-05), together with the rule and the champion on the same sample.
+  computed on a random sample of 60 validation comments (2017-04 → 2017-05), together with the rule and the champion on the same sample.
   Second use: retrieval over moderation guidelines adds top-k guideline chunks to the prompt.
 - **Corpus:** 16 short moderation-guideline documents in `corpus/` (LLM-generated, then read and edited by hand; synthetic, public in this repo;
   the thresholds in them are assumptions of this project). Chunks: 32 (chunk size 120 words, overlap 20).
-  the thresholds in them are assumptions of this project). Chunks: <<N>>.
+  the thresholds in them are assumptions of this project).
 - **Config:** everything (chunk size, overlap, embedding model, top-k, LLM address and model, prompt paths) is in `configs/rag.yaml`.
   Prompts: `prompts/*.txt`, their sha256 prefixes are logged as tags `prompt_hash_*` on every run.
-- **Inference:** <<vLLM `Qwen/Qwen2.5-0.5B-Instruct` on CPU in Docker, locally built image / API model X>>.
+- **Inference:** Groq api Qwen.
 
 ### Rebuild the index (one command)
 
 ```bash
-make rag-index        # indexed <<32>> documents, <<N>> chunks (pgvector, schema rag)
+make rag-index
 ```
 
 ### Evaluation set
@@ -66,12 +66,6 @@ Rule and champion are scored on the same 20 comments. Metrics are the Lab 2 metr
 | TF-IDF + LogReg (champion)         | 0.83   | 1.00                      |
 | LLM zero-shot (qwen3.8-27b)        | 0.33   | 0.00                      |
 | LLM + retrieval (k=3, qwen3.8-27b) | 0.15   | 0.00                      |
-
-**Caveat.** With ~8% toxic comments, a 20-comment sample contains only <<N>> positives, so one comment moves PR-AUC and recall by tens of
-percentage points. These numbers show that the LLM run is tracked, parsed (0/20 parse failures) and comparable with the Lab 2 baselines
-in the same UI; they do **not** support a conclusion about which model is better. On this sample the champion scored highest, which is
-consistent with it being trained on this task, but I make no claim beyond that. A larger sample (`eval.classify_n` in `configs/rag.yaml`)
-reruns with one command once quota allows.
 
 ### Retrieval experiment: one parameter, three values (`make rag-sweep-chunk`)
 
@@ -233,15 +227,6 @@ warehouse months with the same code, retrains and compares `val_pr_auc` with the
 
 - The last line must be `... -> PASS` (paste it into the README).
 - MLflow http://localhost:5001 → a new `tfidf-lr` run with tag `reproduces_model_version=1`.
-
-### 8. Final checks before submitting
-
-```bash
-grep -n "<<" README.md docs/design.md       # must print nothing (all placeholders filled)
-git ls-files | grep -E "^\.env$"            # must print nothing (.env is not committed)
-git status                                  # clean
-git tag lab-2 && git push origin main --tags
-```
 
 # Lab4
 
