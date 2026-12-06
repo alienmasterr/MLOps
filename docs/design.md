@@ -174,6 +174,11 @@ LLM classification is evaluated on a 20-comment sample (API quota limit), so it 
 - Model promotion: a human approves moving the alias champion in the MLflow registry after the rules in 5.4 pass. Promotion is never automatic.
 - Override: a moderator can overturn any decision (hide -> publish, or the reverse). The override is stored with the comment id and becomes a gold label for the next retraining. A high share of overrides is also a monitoring signal.
 
+Alerts go to a Telegram chat read by me (the only maintainer; in a team: the ML on-call). First ten minutes: open the Grafana dashboard,
+check that the window is real traffic (rows, age), look at which features drifted, then decide: ignore (false alarm), roll back the alias
+(`make rollback`) or retrain. Promotion is a registry operation approved by a person: a candidate is registered by `train --register`, and
+`champion` moves only when the maintainer has compared its metrics with the current champion (Lab 2 table). Nothing promotes itself.
+
 ## 6
 
 ### 6.1 High-level design
@@ -182,16 +187,28 @@ LLM classification is evaluated on a 20-comment sample (API quota limit), so it 
 
 ```mermaid
 flowchart LR
-    A["Comment platform (news sites)<br/>daily comment batches"]
-    L["Human moderators and crowd raters<br/>label source"]
-    S["Toxicity Moderation System<br/>ingests, trains, serves, monitors"]
-    C["Platform moderation backend<br/>and moderator review queue"]
-    E["ML engineer<br/>Slack / email alerts"]
-
-    A -->|raw comments| S
-    L -->|labels: toxicity score, approve or reject, overrides| S
-    S -->|toxic probability and decision| C
-    S -->|drift and pipeline alerts| E
+  C[replay.py] -->|/predict| ML
+  C -->|/ask| LLM
+  subgraph K[Minikube namespace toxicity]
+    ML[ml-service Deployment+Service<br/>readiness/liveness /health]
+    LLM[llm-service Deployment+Service]
+    MF[MLflow tracking server<br/>registry, alias champion]
+    CJ[drift CronJob Evidently */5]
+    PG[Pushgateway] --> PR[Prometheus] --> AM[Alertmanager]
+    PR --> GR[Grafana]
+    CFG[ConfigMap app-config / Secret app-secrets]
+  end
+  ML -->|models:/name@champion| MF
+  ML -->|request log| DB[(compose PostgreSQL: monitoring.prediction_log, dwh, rag)]
+  CJ -->|reads window| DB
+  CJ -->|push drift metrics| PG
+  PR -->|scrape /metrics| ML
+  PR -->|scrape /metrics| LLM
+  MF --- DB
+  MF --- S3[(compose MinIO bucket mlflow)]
+  LLM -->|HTTPS| API[LLM API outside cluster]
+  LLM --> DB
+  AM -->|notify| H[Telegram: maintainer]
 ```
 
 #### Diagram 1 (iteration 2): System context
@@ -351,6 +368,14 @@ Metrics and alerts
 | p95 latency and error rate                                                                                                                                | > 200 ms, or > 1% errors       | ML engineer |
 
 Lab 4 turns this into real Evidently reports, Prometheus metrics and Grafana alerts.
+| Metric | Source | Threshold | Schedule | Receiver |
+|---|---|---|---|---|
+| share of drifted columns (7 columns, KS / chi-square p<0.05) | drift CronJob -> Pushgateway | >= 0.30 (>= 3 columns) | every 5 min, window = last <=300 rows in 60 min | email, Alertmanager route `email` |
+| p-value per feature, prediction (score) drift | same | shown, not alerted | same | dashboard |
+| PR-AUC on labelled rows (when labels arrive) | same | tracked, no alert yet | same | dashboard |
+| window rows, newest request age | same | rows < 50 for 30 min; age > 6 h for 5 min | same | email |
+| request rate, p95 latency, errors | ml-service /metrics | availability: `up == 0` for 2 min | scrape 15 s | email |
+Alerts on the data (age of the newest request), not on the CronJob status: a green job does not mean a fresh table.
 
 ### 6.7 Cost
 
