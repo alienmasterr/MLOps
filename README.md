@@ -248,6 +248,7 @@ git tag lab-2 && git push origin main --tags
 ### make lab4-up 10.21s user 6.75s system 11% cpu 2:31.80 total
 
 ### make status
+
 ![1796556012340](image/README/1796556012340.png)
 
 Що Адреса Примітка
@@ -259,25 +260,57 @@ LLM-сервіс http://localhost:8002/health
 MLflow у кластері http://localhost:5002 compose-MLflow далі на :5001
 
 ### make test-missing-model
+
 ![1796556553695](image/README/1796556553695.png)
 
-### make promote-demo 
+### make promote-demo
+
 ![1796556848378](image/README/1796556848378.png)
 
-### python scripts/replay.py --month 2017-07 --n 300 --shift none --feedback  // baseline
+### python scripts/replay.py --month 2017-07 --n 300 --shift none --feedback // baseline
+
 sent=300 shifted_rows=0 errors=0 model_version=4 decisions={'review': 27, 'publish': 271, 'hide': 2}
-client latency: p50=10 ms  p95=14 ms
-### make drift-now ; sleep 60 ; make drift-logs  // вікно 1
+client latency: p50=10 ms p95=14 ms
+
+### make drift-now ; sleep 60 ; make drift-logs // вікно 1
+
 ![1796557212430](image/README/1796557212430.png)
 
 ### python scripts/replay.py --month 2017-07 --n 300 --shift shout --fraction 0.4 --seed 7 --feedback
+
 sent=300 shifted_rows=120 errors=0 model_version=4 decisions={'publish': 258, 'hide': 11, 'review': 31}
-client latency: p50=10 ms  p95=17 ms
-### make drift-now ; sleep 60 ; make drift-logs  // вікно 2
+client latency: p50=10 ms p95=17 ms
+
+### make drift-now ; sleep 60 ; make drift-logs // вікно 2
+
 ![1796557463683](image/README/1796557463683.png)
 
 ![1796557578703](image/README/1796557578703.png)
 ![1796557652306](image/README/1796557652306.png)
 
-![1796564210084](image/README/1796564210084.png)
-![1796564182241](image/README/1796564182241.png)
+![1796582452226](image/README/1796582452226.png)
+![1796582489622](image/README/1796582489622.png)
+
+Shift: "shouting": in 40% of the replayed rows (120 of 300) the text is upper-cased and gets `!!!`
+(`python scripts/replay.py --shift shout --fraction 0.4 --seed 7`). Baseline: 300 unchanged rows (seed 11), `--shift none`.
+Reference: 500 training rows (`monitoring/reference/reference_meta.json`). Window: last 300 logged requests; tests: KS (numeric), chi-square (categorical), drift if p < 0.05.
+
+| feature                               | baseline p      | shifted p                            | drift (baseline → shifted)      |
+| ------------------------------------- | --------------- | ------------------------------------ | ------------------------------- |
+| upper_ratio                           | 0.6117          | 1.714e-26                            | no → **yes**                    |
+| exclamation_count                     | 1.0             | 2.038e-25                            | no → **yes**                    |
+| text_length                           | 0.398           | 0.2273                               | no → no                         |
+| is_reply                              | 0.2249          | 0.7616                               | no → no                         |
+| score (model prediction)              | 0.001009        | 0.0005634                            | yes → yes                       |
+| publication_toxic_rate_prev_month     | 4.982e-07       | 6.458e-09                            | yes → yes                       |
+| publication_id                        | 0               | 0                                    | yes → yes (chi-square artifact) |
+| **share of drifted columns**          | **0.429** (3/7) | **0.714** (5/7)                      |                                 |
+| PR-AUC on labelled rows of the window | 0.685           | 0.527                                | −0.158                          |
+| alert received                        | no              | **yes (e-mail, InputDriftDetected)** |                                 |
+
+Alert rule: `min(drift_feature_score{feature=~"upper_ratio|exclamation_count"}) < 0.001`. Baseline min = 0.6117 (no alert), shifted min = 1.714e-26 (alert).
+Screenshots: `docs/img/email_alert.png`, `docs/img/alertmanager.png`, `docs/img/grafana_two_windows.png`.
+
+Note: the baseline already shows 3 of 7 columns as drifted (publication_id, publication_toxic_rate_prev_month, score), identically in three runs, so this is natural
+drift of the reference (13 training months vs July 2017) and not noise. `publication_id` is a chi-square artifact (ids missing from the 500-row reference have zero expected counts).
+Baseline and shifted windows are different samples (seeds 11 and 7), so the PR-AUC difference is indicative, not a controlled comparison.

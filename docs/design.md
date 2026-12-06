@@ -340,6 +340,9 @@ and retry in Lab 4. Trade-off: the API costs no money and needs no GPU, but send
 SLA, and its quotas cap the evaluation size; local inference would keep data on the machine at the price of a weaker 0.5-1.5B model
 and ~7 GB of memory. Chosen: API; accepted cost: quota limits, tail latency and provider dependence.
 
+LLM service /ask: p50 0.43 s, p95 0.72 s over 10 requests (client side, via port-forward). First request after a pod restart: 0.90 s
+(cold: first provider connection and first query embedding), which is about twice the median; the provider-side time of the very first request in the pod was 2.0 s (`llm_latency_s`).
+
 ### 6.4 Security
 
 - Secrets (MinIO and PostgreSQL passwords, API key) live in a local .env file that is in .gitignore. In Lab 4 they move to Kubernetes Secrets. In the cloud they would be in AWS Secrets Manager.
@@ -368,14 +371,16 @@ Metrics and alerts
 | p95 latency and error rate                                                                                                                                | > 200 ms, or > 1% errors       | ML engineer |
 
 Lab 4 turns this into real Evidently reports, Prometheus metrics and Grafana alerts.
-| Metric | Source | Threshold | Schedule | Receiver |
-|---|---|---|---|---|
-| share of drifted columns (7 columns, KS / chi-square p<0.05) | drift CronJob -> Pushgateway | >= 0.30 (>= 3 columns) | every 5 min, window = last <=300 rows in 60 min | email, Alertmanager route `email` |
-| p-value per feature, prediction (score) drift | same | shown, not alerted | same | dashboard |
-| PR-AUC on labelled rows (when labels arrive) | same | tracked, no alert yet | same | dashboard |
-| window rows, newest request age | same | rows < 50 for 30 min; age > 6 h for 5 min | same | email |
-| request rate, p95 latency, errors | ml-service /metrics | availability: `up == 0` for 2 min | scrape 15 s | email |
-Alerts on the data (age of the newest request), not on the CronJob status: a green job does not mean a fresh table.
+Threshold. The alert fires when the minimum KS p-value of `upper_ratio` and `exclamation_count` drops below 0.001. The consumer is the moderation team: a change in writing
+style (capitals, exclamation marks) moves model scores and therefore the size of the human-review queue. I did not alert on Evidently's share of drifted columns: on an unshifted
+baseline window 3 of 7 columns were already flagged (share 0.429: publication_id, publication_toxic_rate_prev_month, score), because the reference is a 500-row sample of 13
+training months while serving uses July 2017, and the chi-square test on publication_id has zero expected counts for ids missing from the sample, so p = 0 permanently. The shifted
+window reached 0.714, so a share threshold would only separate 3/7 from 5/7, a narrow gap that natural drift can close. The style features separate cleanly: minimum p = 0.61
+on the baseline and 1.7e-26 after the shift. Each of the two tests has a 0.1% chance of falling below 0.001 under no drift, so I accept about a 0.2% false-alarm rate per window
+with fresh traffic (the tests share a window, so this is approximate). A false alarm costs about ten minutes of looking at the dashboard. A missed style shift is more expensive:
+on the shifted window PR-AUC on labelled rows was 0.527 against 0.685 on the baseline (different samples, so indicative), which means worse triage of the review queue until
+labels arrive and someone notices. That asymmetry justifies a sensitive per-feature threshold on the features the consumer cares about. What this rule cannot see: shifts that
+do not change these two features (e.g. a new vocabulary), concept drift and label shift.
 
 ### 6.7 Cost
 
@@ -394,6 +399,8 @@ region US East (N. Virginia)
 | Total                           |                                                   | about 627         |
 
 Largest item: MWAA
+
+One /ask request costs about 295 input and 46 output tokens (provider-reported, from the first request); 0 USD on the free tier, so the cost is bounded by quota, not money.
 
 ### 6.8 Integration points
 
@@ -449,7 +456,11 @@ Run ids: LLM `bc311615643f45dba916e9c094d050a4`. The sample is too small for a r
 
 ### 7.3
 
-placeholder for lab 3
+| endpoint                             | requests | p50    | p95    | errors |
+| ------------------------------------ | -------- | ------ | ------ | ------ |
+| /predict, baseline window (seed 11)  | 300      | 10 ms  | 17 ms  | 0      |
+| /predict, shifted window (seed 7)    | 300      | 12 ms  | 19 ms  | 0      |
+| /ask (client side, via port-forward) | 10       | 0.43 s | 0.72 s | 0      |
 
 ### 7.4 Milestones
 
