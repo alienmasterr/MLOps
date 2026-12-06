@@ -245,6 +245,11 @@ git tag lab-2 && git push origin main --tags
 
 # Lab4
 
+### make lab4-up 10.21s user 6.75s system 11% cpu 2:31.80 total
+
+### make status
+![1796556012340](image/README/1796556012340.png)
+
 Що Адреса Примітка
 Grafana http://localhost:3000 admin / GRAFANA_PASSWORD (у тебе admin), дашборд «Toxicity: service + drift»
 Prometheus http://localhost:9090/targets ml-service, llm-service, pushgateway мають бути UP
@@ -253,27 +258,10 @@ ML-сервіс http://localhost:8001/health
 LLM-сервіс http://localhost:8002/health
 MLflow у кластері http://localhost:5002 compose-MLflow далі на :5001
 
-(.venv) alina@MacBook-Air-Alina MLOps % make test-missing-model
-kubectl -n toxicity set env deploy/ml-service MODEL_ALIAS=does-not-exist
-deployment.apps/ml-service env updated
-sleep 40
-kubectl -n toxicity get pods -l app=ml-service
-NAME READY STATUS RESTARTS AGE
-ml-service-799bbfb989-6dmjm 0/1 Running 0 39s
-kubectl -n toxicity get endpoints ml-service
-NAME ENDPOINTS AGE
-ml-service 155m
-kubectl -n toxicity describe pod -l app=ml-service | grep -iE "Readiness|Unhealthy|503"
-Readiness: http-get http://:8000/health delay=10s timeout=1s period=10s successThreshold=1 failureThreshold=3
-Warning Unhealthy 9s (x2 over 19s) kubelet spec.containers{ml-service}: Readiness probe failed: HTTP probe failed with statuscode: 503
-kubectl -n toxicity logs deploy/ml-service --tail=4
-WARNING:ml-service:model not loaded: RestException: INVALID_PARAMETER_VALUE: Registered model alias does-not-exist not found.
-INFO: 10.244.0.1:43226 - "GET /health HTTP/1.1" 503 Service Unavailable
-INFO: 10.244.0.1:33264 - "GET /health HTTP/1.1" 503 Service Unavailable
-WARNING:ml-service:model not loaded: RestException: INVALID_PARAMETER_VALUE: Registered model alias does-not-exist not found.
-kubectl -n toxicity set env deploy/ml-service MODEL_ALIAS-
-deployment.apps/ml-service env updated
+### make test-missing-model
+![1796556553695](image/README/1796556553695.png)
 
+### make promote-demo 
 (.venv) alina@MacBook-Air-Alina MLOps % make promote-demo
 --- before
 {"status":"ok","model*name":"toxicity-tfidf-lr","model_version":"2","alias":"champion","image_commit":"9670d4cd1cea"}
