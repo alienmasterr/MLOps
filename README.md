@@ -258,18 +258,53 @@ kubectl -n toxicity set env deploy/ml-service MODEL_ALIAS=does-not-exist
 deployment.apps/ml-service env updated
 sleep 40
 kubectl -n toxicity get pods -l app=ml-service
-NAME                          READY   STATUS    RESTARTS   AGE
-ml-service-799bbfb989-6dmjm   0/1     Running   0          39s
+NAME READY STATUS RESTARTS AGE
+ml-service-799bbfb989-6dmjm 0/1 Running 0 39s
 kubectl -n toxicity get endpoints ml-service
-NAME         ENDPOINTS   AGE
-ml-service               155m
+NAME ENDPOINTS AGE
+ml-service 155m
 kubectl -n toxicity describe pod -l app=ml-service | grep -iE "Readiness|Unhealthy|503"
-    Readiness:  http-get http://:8000/health delay=10s timeout=1s period=10s successThreshold=1 failureThreshold=3
-  Warning  Unhealthy  9s (x2 over 19s)  kubelet            spec.containers{ml-service}: Readiness probe failed: HTTP probe failed with statuscode: 503
+Readiness: http-get http://:8000/health delay=10s timeout=1s period=10s successThreshold=1 failureThreshold=3
+Warning Unhealthy 9s (x2 over 19s) kubelet spec.containers{ml-service}: Readiness probe failed: HTTP probe failed with statuscode: 503
 kubectl -n toxicity logs deploy/ml-service --tail=4
 WARNING:ml-service:model not loaded: RestException: INVALID_PARAMETER_VALUE: Registered model alias does-not-exist not found.
-INFO:     10.244.0.1:43226 - "GET /health HTTP/1.1" 503 Service Unavailable
-INFO:     10.244.0.1:33264 - "GET /health HTTP/1.1" 503 Service Unavailable
+INFO: 10.244.0.1:43226 - "GET /health HTTP/1.1" 503 Service Unavailable
+INFO: 10.244.0.1:33264 - "GET /health HTTP/1.1" 503 Service Unavailable
 WARNING:ml-service:model not loaded: RestException: INVALID_PARAMETER_VALUE: Registered model alias does-not-exist not found.
 kubectl -n toxicity set env deploy/ml-service MODEL_ALIAS-
 deployment.apps/ml-service env updated
+
+(.venv) alina@MacBook-Air-Alina MLOps % make promote-demo
+--- before
+{"status":"ok","model*name":"toxicity-tfidf-lr","model_version":"2","alias":"champion","image_commit":"9670d4cd1cea"}
+PYTHONPATH=src python -m mlops.train --register --C 0.5
+WARNING: database "warehouse" has a collation version mismatch
+DETAIL: The database was created using collation version 2.41, but the operating system provides version 2.36.
+HINT: Rebuild all objects in this database that use the default collation and run ALTER DATABASE warehouse REFRESH COLLATION VERSION, or build PostgreSQL with the right library version.
+🏃 View run rule-badwords at: http://localhost:5001/#/experiments/1/runs/9a6c03c7bddd4d9696579770565940e3
+🧪 View experiment at: http://localhost:5001/#/experiments/1
+/Users/alina/Documents/Alina/education/kse/year4/term1/mlops/MLOps/.venv/lib/python3.9/site-packages/mlflow/types/utils.py:452: UserWarning: Hint: Inferred schema contains integer column(s). Integer columns in Python cannot represent missing values. If your input data contains missing values at inference time, it will be encoded as floats and will cause a schema enforcement error. The best way to avoid this problem is to infer the model schema based on a realistic data sample (training dataset) that includes missing values. Alternatively, you can declare integer columns as doubles (float64) whenever these columns may have missing values. See `Handling Integers With Missing Values <https://www.mlflow.org/docs/latest/models.html#handling-integers-with-missing-values>`* for more details.
+warnings.warn(
+Registered model 'toxicity-tfidf-lr' already exists. Creating a new version of this model...
+2026/12/06 02:21:34 INFO mlflow.store.model_registry.abstract_store: Waiting up to 300 seconds for model version to finish creation. Model name: toxicity-tfidf-lr, version 3
+Created version '3' of model 'toxicity-tfidf-lr'.
+registered toxicity-tfidf-lr v3, alias 'champion', tags {'data_version': 'f4c992986eb0dd0c9bd81b8d7acac52c.dir', 'git_commit': '89fd66adca52e8f8f9b566c09af6567f969b9f00'}
+🏃 View run tfidf-lr at: http://localhost:5001/#/experiments/1/runs/a7f0b26d36e54c87a7512aec5843f971
+🧪 View experiment at: http://localhost:5001/#/experiments/1
+
+|                  | PR-AUC | recall@precision>=0.50 |
+| ---------------- | ------ | ---------------------- |
+| rule (bad words) | 0.2853 | 0.1098                 |
+| TF-IDF + LogReg  | 0.6504 | 0.7053                 |
+
+run ids: rule=9a6c03c7bddd4d9696579770565940e3 model=a7f0b26d36e54c87a7512aec5843f971
+kubectl -n toxicity rollout restart deploy/ml-service
+deployment.apps/ml-service restarted
+kubectl -n toxicity rollout status deploy/ml-service
+Waiting for deployment "ml-service" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "ml-service" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "ml-service" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "ml-service" rollout to finish: 0 of 1 updated replicas are available...
+deployment "ml-service" successfully rolled out
+--- after
+{"status":"ok","model_name":"toxicity-tfidf-lr","model_version":"3","alias":"champion","image_commit":"9670d4cd1cea"}
