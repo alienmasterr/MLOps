@@ -183,7 +183,8 @@ monitoring-reference:
 drift-now:
 	$(KUBECTL) create job --from=cronjob/drift-job drift-manual-$$(date +%s)
 drift-logs:
-	$(KUBECTL) logs -l app=drift-job --tail=25
+	@POD=$$($(KUBECTL) get pods -l app=drift-job --sort-by=.metadata.creationTimestamp -o name | tail -1); \
+	echo $$POD; $(KUBECTL) logs $$POD | grep -vE "collation|DETAIL|HINT|RuntimeWarning|terms ="
 
 health:
 	@$(KUBECTL) port-forward svc/ml-service 18000:8000 >/dev/null 2>&1 & PF=$$!; sleep 4; \
