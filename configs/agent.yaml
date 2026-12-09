@@ -1,0 +1,13 @@
+agent:
+  max_steps: 6
+  max_same_call: 2
+  temperature: 0.2
+  max_tokens: 600
+  tool_timeout_s: 20
+  observation_chars: 1800
+  allowlist: [retrieve, predict]
+  prompt: prompts/agent_v1.txt
+  ml_url: http://localhost:8001
+  llm_url: http://localhost:8002
+  shadow_price_per_1m_input_usd: 0.0
+  shadow_price_per_1m_output_usd: 0.0

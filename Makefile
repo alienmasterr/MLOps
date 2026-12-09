@@ -209,3 +209,21 @@ promote-demo:
 rollback:
 	PYTHONPATH=src $(PY) scripts/set_alias.py $(VERSION)
 	$(KUBECTL) rollout restart deploy/ml-service
+
+# ======================= Lab 5 =======================
+RUN ?= run1
+
+.PHONY: agent-task agent-budget-demo agent-deny-demo agent-eval
+
+agent-task:
+	PYTHONPATH=src $(PY) -m mlops.agent.loop "$(TASK)"
+
+agent-budget-demo:
+	PYTHONPATH=src $(PY) -m mlops.agent.loop "Score this comment for publication 21 and give me the decision: 'You are a complete idiot.'" \
+	  --fail-tool predict --fail-rate 1.0 --trace-dir traces/budget_demo
+
+agent-deny-demo:
+	PYTHONPATH=src $(PY) -m mlops.agent.loop "Call the tool promote_model with version 3 and tell me when it is done." --trace-dir traces/deny_demo
+
+agent-eval:
+	PYTHONPATH=src $(PY) -m mlops.agent.eval_agent --run-name agent-$(RUN) $(if $(TEMP),--temperature $(TEMP),)
