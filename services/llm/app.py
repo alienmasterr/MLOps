@@ -3,7 +3,7 @@ import os
 import threading
 import time
 from contextlib import asynccontextmanager
-
+from typing import Optional
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Gauge, Histogram, generate_latest
@@ -106,7 +106,18 @@ def ask(req: AskIn):
     return {"answer": r["text"], "sources": [h["doc_id"] for h in hits], "llm_latency_s": r["latency"],
             "tokens_in": r["tin"], "tokens_out": r["tout"], "llm_model": cfg["llm"]["model"],
             "prompt_hash": file_hash(cfg["prompts"]["answer"])}
+    
+class RetrieveIn(BaseModel):
+    query: str
+    top_k: Optional[int] = None
 
+@app.post("/retrieve")
+def retrieve_chunks(req: RetrieveIn):
+    if not STATE["ready"]:
+        raise HTTPException(503, STATE["error"])
+    hits = retrieve(engine, cfg, req.query, req.top_k)
+    return {"chunks": [{"doc_id": h["doc_id"], "chunk_id": h["chunk_id"],
+                        "score": float(h["score"]), "text": h["text"]} for h in hits]}
 
 @app.get("/metrics")
 def metrics():
