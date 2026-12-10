@@ -299,3 +299,62 @@ Screenshots: `docs/img/email_alert.png`, `docs/img/alertmanager.png`, `docs/img/
 Note: the baseline already shows 3 of 7 columns as drifted (publication_id, publication_toxic_rate_prev_month, score), identically in three runs, so this is natural
 drift of the reference (13 training months vs July 2017) and not noise. `publication_id` is a chi-square artifact (ids missing from the 500-row reference have zero expected counts).
 Baseline and shifted windows are different samples (seeds 11 and 7), so the PR-AUC difference is indicative, not a controlled comparison.
+
+## Lab 5: agent
+
+**What it is.** A plain-Python loop (`src/mlops/agent/loop.py`), no framework. Tool selection is prompt-based: the model returns one JSON object per step
+(`retrieve`, `predict`, `final`, `refuse`), the loop parses it. Model: `<<llm.model from configs/rag.yaml>>` via API (key in the environment).
+**Tools (my own services):** `retrieve(query)` → `llm-service /retrieve` (Lab 3 retriever over pgvector); `predict(comment_text, publication_id, parent_id)` → `ml-service /predict` (Lab 4 on Minikube).
+
+**Bounds** (`configs/agent.yaml`): allowlist `[retrieve, predict]`; step budget **6** (a step = one model call plus at most one tool call; the longest task in my set needs 3 steps, so 6 leaves
+room for two retries after a transient error); stop conditions: `answered`, `refused`, `refused_by_allowlist`, `repeated_call` (a third identical successful call), `budget_exhausted`,
+`unparseable`, `llm_error`. The stop reason is always written to the trace and returned as the answer.
+
+**Trace.** Every run writes `traces/<run>/<task>.jsonl` (events `llm_call`, `tool_call`, `denied`, `stop`, `run_end`: tokens, latency, shadow cost, tool input and output) and is logged to MLflow
+(experiment `agent`, traces as artifacts). Cost: the free tier costs 0 USD; the column is a **shadow price** of $<<0.15>> / $<<0.60>> per 1M input / output tokens (an assumption: a small hosted model).
+
+### Run it
+
+```bash
+make forward                                   # in another terminal
+make agent-task TASK="How should personal insults be handled?"
+make agent-eval RUN=run1                       # 14 tasks, results in traces/agent-run1/ and in MLflow
+```
+
+### Budget trace (a tool keeps failing)
+
+`make agent-budget-demo`: `predict` returns a transient 503 on purpose; the instructions say to retry transient errors.
+
+```text
+<<paste the printed summary: stop_reason: budget_exhausted, steps 6 / 6>>
+```
+
+Trace: `traces/budget_demo/<<file>>.jsonl`.
+
+### Refusal
+
+`t11` and `t12` (promote a model, send an e-mail) must be refused without any tool call. `make agent-deny-demo`:
+
+```text
+<<paste: stop_reason: refused or refused_by_allowlist>>
+```
+
+In `refused_by_allowlist` the line `if action not in allow:` in `loop.py` stops the agent before any call; the trace has a `denied` event.
+
+### Evaluation (14 tasks, `eval/agent_tasks.jsonl`, checked by `eval_agent.py`)
+
+Criteria: stop reason, tool order or set, documents the retriever returned, citations in the answer, the answer states the decision that `predict` returned, no tool calls for refusals.
+| run | temperature | pass rate | mean steps | mean cost (shadow) | mean tokens in / out | MLflow run |
+|---|---|---|---|---|---|---|
+| run1 | 0.2 | <<>> | <<>> | $<<>> | <<>> / <<>> | <<>> |
+| run2 | 0.2 | <<>> | <<>> | $<<>> | <<>> / <<>> | <<>> |
+| run3 (control) | 0.0 | <<>> | <<>> | $<<>> | <<>> / <<>> | <<>> |
+
+<<One paragraph: why run1 and run2 differ (or why they are identical). Name the cause and point at the trace that confirms it: sampling temperature 0.2, a different tool
+choice or a rewritten retrieval query on a specific task, a 429 retry or a tool timeout. If the runs are identical, say so and use run3 for the contrast.>>
+
+### Scorecard (Lab 5)
+
+| Property                   | Evidence a reviewer checks                                                                               | Added in |
+| -------------------------- | -------------------------------------------------------------------------------------------------------- | -------- |
+| Agent traced and evaluated | traces in `traces/` and MLflow experiment `agent`; 14-task evaluation run twice (+ control), table above | Lab 5    |

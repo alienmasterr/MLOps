@@ -179,6 +179,12 @@ check that the window is real traffic (rows, age), look at which features drifte
 (`make rollback`) or retrain. Promotion is a registry operation approved by a person: a candidate is registered by `train --register`, and
 `champion` moves only when the maintainer has compared its metrics with the current champion (Lab 2 table). Nothing promotes itself.
 
+The agent (Lab 5) may, without a human: answer a question from the moderation guidelines, fetch a prediction for one comment, and explain a prediction with the guidelines.
+It may not: promote or roll back a model, change thresholds, send any message or e-mail, delete or hide a comment, or change data. The boundary is enforced in code
+(`configs/agent.yaml` allowlist `[retrieve, predict]`; `loop.py` stops with `refused_by_allowlist` and a `denied` trace event when any other tool is requested; `predict` and
+`retrieve` are read-only HTTP calls) and stated in the system prompt (`prompts/agent_v1.txt`, the MAY NOT list, the model answers with `refuse`). Promotion stays a registry
+operation done by the maintainer (see above). Verified by evaluation tasks t11 and t12 (must refuse, no tool calls).
+
 ## 6
 
 ### 6.1 High-level design
@@ -228,6 +234,20 @@ flowchart LR
   ML --- PGM[(PostgreSQL: mlflow)]
   ML --- MA[(MinIO: bucket mlflow)]
   ML --> REG[Model registry, alias champion] -->|load by alias, Lab 4| SRV[Serving]
+```
+
+```mermaid
+flowchart LR
+  U[Task from eval/agent_tasks.jsonl] --> A
+  subgraph A[Agent loop: step budget 6, stop condition, allowlist retrieve+predict]
+    P[model call -> JSON action]
+  end
+  A -->|retrieve query| R[llm-service /retrieve, pgvector, Lab 3]
+  R -->|chunks| A
+  A -->|predict features| M[ml-service /predict on Minikube, Lab 4]
+  M -->|score, decision| A
+  A -->|answer, refusal or stated stop| O[Answer]
+  A -.->|every call, tokens, shadow cost| T[(traces/*.jsonl + MLflow experiment agent)]
 ```
 
 #### Diagram 2: Data flow on the seven layers
@@ -421,6 +441,13 @@ One /ask request costs about 295 input and 46 output tokens (provider-reported, 
 | Source schema changes without notice                                  | Quality gate fails the run; old model keeps serving                                                       |
 | Feature skew between training and serving (publication_toxic_rate_7d) | Same Feast definition for both sides; consistency test                                                    |
 | Cloud cost higher than estimated                                      | Cost estimate is revisited each lab; cheaper orchestrator option                                          |
+
+- Agent loops and spend: bounded by a step budget of 6, a stop on a third identical successful call, a 20 s tool timeout and a per-run trace with token and shadow-cost columns.
+- Prompt injection through retrieved text or a user comment: the allowlist is enforced by code, so a manipulated model can only call read-only tools; it cannot promote a model or send a message.
+- Tool outage: a transient error (503, timeout) is retried by the model up to the budget, then the run ends with `budget_exhausted` and the reason in the answer; the user sees that reason, not a silent failure.
+- Agent traffic goes through `/predict` and therefore into the monitoring request log (`monitoring.prediction_log`); a heavy evaluation run can bias the drift window. Evaluation runs are done outside monitoring evidence collection.
+- Nondeterminism: sampling temperature 0.2 makes pass rates differ between runs; I report two runs and a temperature-0 control instead of one number.
+- The shadow cost is an assumption, not a bill (the free tier costs 0).
 
 ## 7
 
