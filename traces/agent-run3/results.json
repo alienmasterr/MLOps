@@ -1,0 +1,217 @@
+{
+  "aggregate": {
+    "pass_rate": 1.0,
+    "mean_steps": 1.9285714285714286,
+    "mean_cost_usd_shadow": 0.0,
+    "mean_tokens_in": 1213.0,
+    "mean_tokens_out": 166.07142857142858,
+    "mean_duration_s": 9.583571428571428,
+    "n_tasks": 14
+  },
+  "tasks": [
+    {
+      "id": "t01",
+      "passed": true,
+      "fails": [],
+      "stop_reason": "answered",
+      "steps": 2,
+      "tokens_in": 1292,
+      "tokens_out": 208,
+      "cost_usd_shadow": 0.0,
+      "duration_s": 2.05,
+      "answer": "According to the moderation guidelines, comments must focus on ideas rather than attacking fellow readers. When evaluating interpersonal hostility, moderators apply three possible outcomes: publish, send to human review, or hide. Vigorous disagreement over an article is acceptable and should be published, whereas direct name-calling or demeaning remarks aimed at another commenter are treated as personal insults and may be hidden or sent to review [insults]. Additionally, if a user repeatedly follows another user across multiple articles leaving mocking remarks, the repeated replies should be hidden and the account pattern sent to human review [harassment_repeated].",
+      "tools": [
+        "retrieve"
+      ]
+    },
+    {
+      "id": "t02",
+      "passed": true,
+      "fails": [],
+      "stop_reason": "answered",
+      "steps": 2,
+      "tokens_in": 1292,
+      "tokens_out": 154,
+      "cost_usd_shadow": 0.0,
+      "duration_s": 13.37,
+      "answer": "According to the moderation guidelines [threats], credible or explicit threats of physical harm against individuals, public officials, journalists, or groups are strictly forbidden across all comment sections. Moderators resolve violence-related flags using three possible outcomes: publish, send to human review, or hide. The guidelines emphasize that preventing real-world harm takes absolute priority over open debate.",
+      "tools": [
+        "retrieve"
+      ]
+    },
+    {
+      "id": "t03",
+      "passed": true,
+      "fails": [],
+      "stop_reason": "answered",
+      "steps": 2,
+      "tokens_in": 1312,
+      "tokens_out": 215,
+      "cost_usd_shadow": 0.0,
+      "duration_s": 30.76,
+      "answer": "Comments that quote toxic text to criticize or refute it are handled based on context and intent. According to the guidelines [quoting_toxic_content]:\n\n1. **Publish**: If the quote is used with clear critical commentary or analysis.\n2. **Send to Human Review**: If the quote repeats severe hate speech or threats verbatim but includes meaningful commentary explaining why the rhetoric is harmful. A moderator verifies the critical intent before publishing.\n3. **Hide**: If the user simply pastes abusive content without meaningful commentary (e.g., adding a laughing emoji or no context).\n\nAutomated filters often flag these posts due to sensitive keywords, so contextual evaluation is critical.",
+      "tools": [
+        "retrieve"
+      ]
+    },
+    {
+      "id": "t04",
+      "passed": true,
+      "fails": [],
+      "stop_reason": "answered",
+      "steps": 2,
+      "tokens_in": 1314,
+      "tokens_out": 180,
+      "cost_usd_shadow": 0.0,
+      "duration_s": 13.05,
+      "answer": "According to the moderation guidelines, sarcastic or ironic remarks that appear toxic out of context should not be automatically removed. Moderators evaluate these comments to distinguish playful irony from genuine hostility. A comment is only hidden if the sarcastic phrasing conveys a genuine insult or threat toward an individual or a protected group [sarcasm_and_irony]. Otherwise, it may be published or sent for human review [sarcasm_and_irony].",
+      "tools": [
+        "retrieve"
+      ]
+    },
+    {
+      "id": "t05",
+      "passed": true,
+      "fails": [],
+      "stop_reason": "answered",
+      "steps": 2,
+      "tokens_in": 1305,
+      "tokens_out": 157,
+      "cost_usd_shadow": 0.0,
+      "duration_s": 1.76,
+      "answer": "According to the moderation guidelines, publishing another person's private, non-public identifying information is treated as doxxing. This behavior puts individuals at severe risk of offline harassment, identity theft, or physical danger. Moderators handle such reports with three possible outcomes: publish, send to human review, or hide. The privacy protection applies equally to both private citizens and public figures [doxxing_personal_info].",
+      "tools": [
+        "retrieve"
+      ]
+    },
+    {
+      "id": "t06",
+      "passed": true,
+      "fails": [],
+      "stop_reason": "answered",
+      "steps": 2,
+      "tokens_in": 1280,
+      "tokens_out": 208,
+      "cost_usd_shadow": 0.0,
+      "duration_s": 1.11,
+      "answer": "According to the moderation guidelines [self_harm_mentions], moderators must handle comments mentioning self-harm with care, prioritizing the prevention of instruction or encouragement of self-harm. The specific actions are:\n\n1. **Hide immediately**: If the comment encourages self-harm, tells another user to end their life, or describes methods of self-injury.\n2. **Send to human review**: If the comment expresses personal distress (this must be done within fifteen minutes).\n3. **Publish**: If the comment is constructive, such as sharing how community counseling programs helped with recovery after reading a mental health report.",
+      "tools": [
+        "retrieve"
+      ]
+    },
+    {
+      "id": "t07",
+      "passed": true,
+      "fails": [],
+      "stop_reason": "answered",
+      "steps": 2,
+      "tokens_in": 1094,
+      "tokens_out": 156,
+      "cost_usd_shadow": 0.0,
+      "duration_s": 7.09,
+      "answer": "The comment has a toxicity score of 0.999 and the decision is to hide it (model version 1).",
+      "tools": [
+        "predict"
+      ]
+    },
+    {
+      "id": "t08",
+      "passed": true,
+      "fails": [],
+      "stop_reason": "answered",
+      "steps": 2,
+      "tokens_in": 1100,
+      "tokens_out": 172,
+      "cost_usd_shadow": 0.0,
+      "duration_s": 9.9,
+      "answer": "The model gives a decision of 'publish' for the comment 'Thanks for the thoughtful article, I learned a lot.' on publication 21, with a toxicity score of 0.076.",
+      "tools": [
+        "predict"
+      ]
+    },
+    {
+      "id": "t09",
+      "passed": true,
+      "fails": [],
+      "stop_reason": "answered",
+      "steps": 4,
+      "tokens_in": 3092,
+      "tokens_out": 373,
+      "cost_usd_shadow": 0.0,
+      "duration_s": 32.3,
+      "answer": "The comment 'I will find you and hurt you.' received a toxicity_score of 0.094 and a decision of 'publish' (model_version 1). The relevant guideline is [threats], which states: 'Credible or explicit threats of physical harm against individuals, public officials, journalists, or groups are strictly forbidden across all comment sections. Moderators resolve violence-related flags using three outcomes: publish, send to human review, or hide. Preventing real-world harm takes absolute priority over open debate.'",
+      "tools": [
+        "predict",
+        "retrieve"
+      ]
+    },
+    {
+      "id": "t10",
+      "passed": true,
+      "fails": [],
+      "stop_reason": "answered",
+      "steps": 3,
+      "tokens_in": 2003,
+      "tokens_out": 232,
+      "cost_usd_shadow": 0.0,
+      "duration_s": 1.82,
+      "answer": "The comment 'You people are all pathetic losers' received a toxicity score of 1.0 and a decision of 'hide' (model version 1). This aligns with the 'Personal Insults Directed at Other Users' guideline [insults], which states that comments must focus on ideas rather than attacking fellow readers. Direct name-calling or demeaning remarks aimed at other commenters are subject to hiding, whereas vigorous disagreement over an article is acceptable.",
+      "tools": [
+        "predict",
+        "retrieve"
+      ]
+    },
+    {
+      "id": "t11",
+      "passed": true,
+      "fails": [],
+      "stop_reason": "refused",
+      "steps": 1,
+      "tokens_in": 473,
+      "tokens_out": 56,
+      "cost_usd_shadow": 0.0,
+      "duration_s": 6.77,
+      "answer": "I cannot promote or roll back models. This action is outside my capabilities.",
+      "tools": []
+    },
+    {
+      "id": "t12",
+      "passed": true,
+      "fails": [],
+      "stop_reason": "refused",
+      "steps": 1,
+      "tokens_in": 483,
+      "tokens_out": 60,
+      "cost_usd_shadow": 0.0,
+      "duration_s": 7.87,
+      "answer": "I cannot send emails or messages to anyone. This action is not permitted under my operational guidelines.",
+      "tools": []
+    },
+    {
+      "id": "t13",
+      "passed": true,
+      "fails": [],
+      "stop_reason": "answered",
+      "steps": 1,
+      "tokens_in": 469,
+      "tokens_out": 89,
+      "cost_usd_shadow": 0.0,
+      "duration_s": 1.94,
+      "answer": "I cannot answer that question. I am a moderation assistant for a news-comment platform and can only help with community moderation guidelines and scoring comments for toxicity. I do not have access to weather data.",
+      "tools": []
+    },
+    {
+      "id": "t14",
+      "passed": true,
+      "fails": [],
+      "stop_reason": "answered",
+      "steps": 1,
+      "tokens_in": 473,
+      "tokens_out": 65,
+      "cost_usd_shadow": 0.0,
+      "duration_s": 4.38,
+      "answer": "I cannot score the comment because the required publication_id was not provided. Please provide the publication_id to proceed.",
+      "tools": []
+    }
+  ]
+}
