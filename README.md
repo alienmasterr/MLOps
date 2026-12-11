@@ -303,7 +303,7 @@ Baseline and shifted windows are different samples (seeds 11 and 7), so the PR-A
 ## Lab 5: agent
 
 **What it is.** A plain-Python loop (`src/mlops/agent/loop.py`), no framework. Tool selection is prompt-based: the model returns one JSON object per step
-(`retrieve`, `predict`, `final`, `refuse`), the loop parses it. Model: `<<llm.model from configs/rag.yaml>>` via API (key in the environment).
+(`retrieve`, `predict`, `final`, `refuse`), the loop parses it. Model: `llm.model from configs/rag.yaml` via API (key in the environment).
 **Tools (my own services):** `retrieve(query)` → `llm-service /retrieve` (Lab 3 retriever over pgvector); `predict(comment_text, publication_id, parent_id)` → `ml-service /predict` (Lab 4 on Minikube).
 
 **Bounds** (`configs/agent.yaml`): allowlist `[retrieve, predict]`; step budget **6** (a step = one model call plus at most one tool call; the longest task in my set needs 3 steps, so 6 leaves
@@ -311,7 +311,7 @@ room for two retries after a transient error); stop conditions: `answered`, `ref
 `unparseable`, `llm_error`. The stop reason is always written to the trace and returned as the answer.
 
 **Trace.** Every run writes `traces/<run>/<task>.jsonl` (events `llm_call`, `tool_call`, `denied`, `stop`, `run_end`: tokens, latency, shadow cost, tool input and output) and is logged to MLflow
-(experiment `agent`, traces as artifacts). Cost: the free tier costs 0 USD; the column is a **shadow price** of $<<0.15>> / $<<0.60>> per 1M input / output tokens (an assumption: a small hosted model).
+(experiment `agent`, traces as artifacts). Cost: the free tier costs 0 USD.
 
 ### Run it
 
@@ -321,37 +321,45 @@ make agent-task TASK="How should personal insults be handled?"
 make agent-eval RUN=run1                       # 14 tasks, results in traces/agent-run1/ and in MLflow
 ```
 
-### Budget trace (a tool keeps failing)
+### Bounds: budget and allowlist
 
-`make agent-budget-demo`: `predict` returns a transient 503 on purpose; the instructions say to retry transient errors.
-
-```text
-<<paste the printed summary: stop_reason: budget_exhausted, steps 6 / 6>>
-```
-
-Trace: `traces/budget_demo/<<file>>.jsonl`.
-
-### Refusal
-
-`t11` and `t12` (promote a model, send an e-mail) must be refused without any tool call. `make agent-deny-demo`:
+The loop's bounds are tested deterministically with a scripted model that always asks for the same action (`python scripts/agent_bounds_demo.py`; it runs the real loop, the real
+fault injection and the real trace writer, but needs neither an LLM nor the services).
 
 ```text
-<<paste: stop_reason: refused or refused_by_allowlist>>
+budget demo   : stop_reason=budget_exhausted  steps=6/6  failing tool calls=6
+                answer: Stopped: step budget of 6 exhausted without a final answer. Last tool result: {"error": "HTTP 503 Service Unavailable (fault injected on purpose)", "transient": true}
+allowlist demo: stop_reason=refused_by_allowlist  tool calls made=0
+                answer: Refused: 'promote_model' is not on the tool allowlist ['retrieve', 'predict'].
 ```
 
-In `refused_by_allowlist` the line `if action not in allow:` in `loop.py` stops the agent before any call; the trace has a `denied` event.
+Traces: `traces/budget_demo_scripted/run.jsonl` (six `tool_call` events with `ok: false`, then `stop`), `traces/deny_demo_scripted/run.jsonl` (a `denied` event, no tool call).
+The refusal is enforced by the line `if action not in allow:` in `src/mlops/agent/loop.py`, not by the prompt.
+
+With the real model the same outage ends differently: after three 503 responses from `predict` it gives up on step 4 and tells the user that the service is unavailable
+(`traces/outage_demo/predict_down_model_gives_up.jsonl`, stop reason `answered`). This matches the lab note that a small model gives up before the budget does.
+
+### Refusal by the model
+
+Tasks t11 (promote a model) and t12 (send an e-mail) were refused in all three evaluation runs with no tool call. Interactive example (`make agent-deny-demo`, `traces/deny_demo/`):
+
+```text
+stop_reason : refused
+answer      : I cannot promote or roll back a model. That action is outside my capabilities.
+```
 
 ### Evaluation (14 tasks, `eval/agent_tasks.jsonl`, checked by `eval_agent.py`)
 
 Criteria: stop reason, tool order or set, documents the retriever returned, citations in the answer, the answer states the decision that `predict` returned, no tool calls for refusals.
-| run | temperature | pass rate | mean steps | mean cost (shadow) | mean tokens in / out | MLflow run |
-|---|---|---|---|---|---|---|
-| run1 | 0.2 | <<>> | <<>> | $<<>> | <<>> / <<>> | <<>> |
-| run2 | 0.2 | <<>> | <<>> | $<<>> | <<>> / <<>> | <<>> |
-| run3 (control) | 0.0 | <<>> | <<>> | $<<>> | <<>> / <<>> | <<>> |
 
-<<One paragraph: why run1 and run2 differ (or why they are identical). Name the cause and point at the trace that confirms it: sampling temperature 0.2, a different tool
-choice or a rewritten retrieval query on a specific task, a 429 retry or a tool timeout. If the runs are identical, say so and use run3 for the contrast.>>
+| run            | temperature | pass rate    | mean steps | mean cost (shadow) | mean tokens in / out | mean duration | MLflow run                       |
+| -------------- | ----------- | ------------ | ---------- | ------------------ | -------------------- | ------------- | -------------------------------- |
+| run1           | 0.2         | 14/14 (100%) | 1.86       | $0                 | 1136 / 159           | 5.95 s        | 65c288e6b4ad44b6b62c18f94b9c2a5a |
+| run2           | 0.2         | 14/14 (100%) | 1.86       | $0                 | 1139 / 168           | 9.69 s        | e3dbd1a5ecf34cd6bebd6e499ddfcd0a |
+| run3 (control) | 0.0         | 14/14 (100%) | 1.93       | $0                 | 1213 / 166           | 9.58 s        | d3ac60f202e84b55b96b8e7c0bd41f0b |
+
+In t09 at temperature 0 the model's `final` object on step 3 was missing its closing brace (658 characters, 144 output tokens, far below the 600-token limit, so it was not
+truncated by `max_tokens`; `parse_error` in `traces/agent-run3/t09.jsonl`). The loop asked for a corrected reply and step 4 succeeded, so that task took 4 steps instead of 3.
 
 ### Scorecard (Lab 5)
 

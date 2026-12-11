@@ -131,7 +131,7 @@ images: check-clean
 
 k8s-secrets:
 	kubectl create namespace $(NS) --dry-run=client -o yaml | kubectl apply -f -
-	$(KUBECTL) create secret generic app-secrets \
+	@$(KUBECTL) create secret generic app-secrets \
 	  --from-literal=WAREHOUSE_URL='$(subst localhost,host.minikube.internal,$(WAREHOUSE_URL))' \
 	  --from-literal=MLFLOW_BACKEND_URI='postgresql+psycopg2://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@host.minikube.internal:5433/mlflow' \
 	  --from-literal=AWS_ACCESS_KEY_ID='$(MINIO_ROOT_USER)' \
@@ -146,7 +146,7 @@ k8s-config:
 	$(KUBECTL) create configmap grafana-provider --from-file=monitoring/grafana/provider.yaml --dry-run=client -o yaml | $(KUBECTL) apply -f -
 	$(KUBECTL) create configmap grafana-dashboard --from-file=dashboard.json=monitoring/grafana/dashboard.json --dry-run=client -o yaml | $(KUBECTL) apply -f -
 	@sed -e 's|__EMAIL_TO__|$(ALERT_EMAIL_TO)|' -e 's|__SMTP_USER__|$(SMTP_USER)|g' -e 's|__SMTP_PASSWORD__|$(SMTP_APP_PASSWORD)|' monitoring/alertmanager.yml.tpl > /tmp/alertmanager.yml
-	$(KUBECTL) create secret generic alertmanager-config --from-file=alertmanager.yml=/tmp/alertmanager.yml --dry-run=client -o yaml | $(KUBECTL) apply -f -
+	@$(KUBECTL) create secret generic alertmanager-config --from-file=alertmanager.yml=/tmp/alertmanager.yml --dry-run=client -o yaml | $(KUBECTL) apply -f -
 	rm -f /tmp/alertmanager.yml
 
 k8s-apply:
