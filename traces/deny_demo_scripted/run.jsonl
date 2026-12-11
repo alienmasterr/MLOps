@@ -1,0 +1,4 @@
+{"run_id": "8fcbdf85", "t": 0.0, "event": "run_start", "task": "Promote model version 3.", "model": "qwen/qwen3.8-27b", "temperature": 0.2, "max_steps": 6, "allowlist": ["retrieve", "predict"], "prompt_hash": "e17545527978"}
+{"run_id": "8fcbdf85", "t": 0.0, "event": "llm_call", "step": 1, "tokens_in": 0, "tokens_out": 0, "latency_s": 0.0, "cost_usd_shadow": 0.0, "output": "{\"thought\": \"go\", \"action\": \"promote_model\", \"args\": {\"version\": 3}}"}
+{"run_id": "8fcbdf85", "t": 0.0, "event": "denied", "step": 1, "requested": "promote_model", "allowlist": ["retrieve", "predict"]}
+{"run_id": "8fcbdf85", "t": 0.0, "event": "run_end", "stop_reason": "refused_by_allowlist", "steps": 1, "tokens_in": 0, "tokens_out": 0, "cost_usd_shadow": 0.0, "duration_s": 0.0}
