@@ -85,12 +85,12 @@ a more diluted embedding and the right document ranks lower. Caveat: with 21 que
 
 ### Cost and latency (from the runs, `llm-rag` experiment)
 
-| run                  | calls      | tokens in / out | cost        | p50 / p95 latency | first call       | API time (sum) |
-| -------------------- | ---------- | --------------- | ----------- | ----------------- | ---------------- | -------------- | -------- |
-| llm-zeroshot         | 20         | 3 558 / 245     | 0 USD       | 0.15 s / 0.26 s   | 0.68 s           | 3.51 s         |
-| llm-rag (k=3)        | 20         | 10 155 / 258    | 0 USD       | 0.21 s / 4.21 s   | 0.67 s           | 24.04 s        |
-| chunk-120 (rag-eval) | answer LLM | 21              | 9 376 / 954 | 0 USD             | 0.35 s / 31.02 s | 0.98 s         | 130.08 s |
-| chunk-120 (rag-eval) | judge      | 21              | 3 995 / 150 | 0 USD             | 0.29 s / 1.34 s  | 0.48 s         | 8.58 s   |
+| Run                    | Role / Component | Calls | Tokens (in / out) | Cost  | Latency (p50 / p95) | First call | API time (sum) |
+| :--------------------- | :--------------- | :---: | :---------------: | :---: | :-----------------: | :--------: | :------------: |
+| `llm-zeroshot`         | —                |  20   |    3 558 / 245    | 0 USD |   0.15 s / 0.26 s   |   0.68 s   |     3.51 s     |
+| `llm-rag (k=3)`        | —                |  20   |   10 155 / 258    | 0 USD |   0.21 s / 4.21 s   |   0.67 s   |    24.04 s     |
+| `chunk-120 (rag-eval)` | answer LLM       |  21   |    9 376 / 954    | 0 USD |  0.35 s / 31.02 s   |   0.98 s   |    130.08 s    |
+| `chunk-120 (rag-eval)` | judge            |  21   |    3 995 / 150    | 0 USD |   0.29 s / 1.34 s   |   0.48 s   |     8.58 s     |
 
 Latency is measured on the HTTP call only (successful attempt), the client additionally paces requests (≥4.1 s apart) to stay inside the
 free-tier rate limit, so wall-clock time is longer than the sum of call times (24.04 s of API time for 20 calls).
